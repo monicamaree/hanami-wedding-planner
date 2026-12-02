@@ -470,7 +470,7 @@ input,select,textarea{border-radius:10px!important;border-color:rgba(191,157,156
   <label class="f"><span>Password</span><input id="auth-password" type="password" autocomplete="current-password" placeholder="At least 8 characters"></label>
   <div class="authactions"><button class="btn primary" id="auth-signin">Sign in</button><button class="btn" id="auth-signup">Create account</button><button class="btn" id="auth-forgot" type="button">Forgot password?</button></div>
   <div class="authstatus" id="auth-status" role="status" aria-live="polite"></div>
-  <p class="small muted" id="ver" style="margin-top:10px">Version: v24 multi-parent categories, 1 Dec 2026</p>
+  <p class="small muted" id="ver" style="margin-top:10px">Version: v25 supplier board, 2 Dec 2026</p>
   <p class="authhint">First person to create an account starts the shared plan. Once signed in, use “Invite partner” to add the other person by email. Your Supabase project must be configured before this screen can sign in.</p>
  </section>
 </div>
@@ -1027,7 +1027,7 @@ const ENT={
   {k:'name',l:'Business name',t:'text',req:1},{k:'category',l:'Category',t:'select',o:opt(SUPCAT)},
   {k:'contact',l:'Contact name',t:'text'},{k:'email',l:'Email',t:'email'},{k:'phone',l:'Phone',t:'text'},{k:'website',l:'Website',t:'url'},
   {k:'price',l:'Quote',t:'money'},{k:'contract',l:'Contracted price',t:'money'},{k:'status',l:'Booking status',t:'select',o:opt(SSTAT)},
-  {k:'rating',l:'Your rating',t:'select',o:()=>[['','Not rated'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5']]},
+  {k:'fav',l:'⭐ Favourite (keeps it at the top)',t:'checkbox'},{k:'rating',l:'Your rating',t:'select',o:()=>[['','Not rated'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5']]},
   {k:'pros',l:'Pros',t:'textarea',rows:2},{k:'cons',l:'Cons',t:'textarea',rows:2},{k:'notes',l:'Notes and inclusions',t:'textarea',wide:1}]},
  venue:{coll:'venues',label:'Venue',page:'venues',title:r=>r.name,defaults:()=>({scores:{}}),fields:[
   {k:'photo',l:'Photo (optional)',t:'image',wide:1},
@@ -1997,14 +1997,39 @@ function supCatsModal(){
  const c=(S.settings.supcats||[]);
  modal(`<div class="mh"><h2>Supplier categories</h2><button class="btn sm primary" data-act="close">Done</button></div><p class="small muted">Add your own categories (like Balloon artist or Furniture hire). The built-in ones stay.</p>${c.length?c.map(n=>{const used=S.suppliers.filter(s=>s.category===n).length;return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(n)} <span class="muted small">${used?used+' supplier'+(used>1?'s':''):''}</span></span><button class="btn sm danger" data-act="supCatDel" data-n="${esc(n)}" ${used?'disabled title="In use"':''}>Remove</button></div>`}).join(''):'<p class="muted small">No custom categories yet.</p>'}<div class="row" style="gap:6px;margin-top:12px"><input id="newsupcat" placeholder="New category name" style="flex:1" aria-label="New category name"><button class="btn primary" data-act="supCatAdd">Add</button></div>`)}
 
+const supFavBtn=s=>`<button type="button" class="btn sm" data-act="supFav" data-id="${s.id}" aria-pressed="${!!s.fav}" aria-label="${s.fav?'Remove from favourites':'Add to favourites'}" title="${s.fav?'Favourite (click to remove)':'Mark as favourite'}" style="${s.fav?'color:#c98a1b;border-color:#d9a441':''}">${s.fav?'★':'☆'}</button>`;
+const supSort=L=>[...L].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||(a.name||'').localeCompare(b.name||''));
+function supGroups(g,L){const cols=[];
+ if(g==='status'){const st=[...SSTAT];L.forEach(s=>{if(s.status&&!st.includes(s.status))st.push(s.status)});st.forEach(x=>cols.push({id:x,label:x,items:L.filter(s=>(s.status||SSTAT[0])===x)}))}
+ else if(g==='area'){
+  const ordered=[],seen=new Set(),walk=(p)=>(S.areas||[]).filter(a=>p===null?!areaPs(a).length:areaPs(a).includes(p)).forEach(a=>{if(seen.has(a.id))return;seen.add(a.id);ordered.push(a);walk(a.id)});walk(null);
+  const none=L.filter(s=>!lnAreas(s).length);cols.push({id:'__none',label:'📥 Not in a category yet',items:none});
+  ordered.forEach(a=>cols.push({id:a.id,label:areaLabel(a),items:L.filter(s=>lnHas(s,'a:'+a.id))}))}
+ else{supCats().forEach(c=>cols.push({id:c,label:(SUPEMO[c]||'🌼')+' '+c,items:L.filter(s=>(s.category||'Other')===c)}))}
+ return cols}
+function supBoardCard(s,g,from,cols){const mv=`<select data-chg="supMove" data-id="${s.id}" data-from="${esc(from)}" aria-label="Move ${esc(s.name)} to" style="width:100%;margin-top:8px;font-size:.8rem"><option value="__">Move to…</option>${cols.filter(c=>c.id!==from&&!(c.id==='__none'&&g!=='area')).map(c=>`<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('')}</select>`;
+ return `<div class="card scard" draggable="true" data-sid="${s.id}" data-from="${esc(from)}" style="padding:12px 14px;margin:0 0 12px;cursor:grab"><div class="row" style="gap:6px;align-items:flex-start"><a href="#" data-act="open" data-ent="supplier" data-id="${s.id}" style="color:inherit;font-weight:600;flex:1;word-break:break-word">${esc(s.name)}</a>${supFavBtn(s)}</div><div class="small muted" style="margin:4px 0">${g!=='category'?esc(s.category||''):''}${g!=='status'&&s.status?(g!=='category'?' · ':'')+esc(s.status):''}</div><div class="small">${s.contract?`Contracted <b>${fmt(s.contract)}</b>`:s.price?`Quote <b>${fmt(s.price)}</b>`:'No quote yet'}${s.rating?` · ${'★'.repeat(s.rating)}`:''}</div><div class="acts" style="margin-top:8px">${s.files&&s.files.length?`<button class="btn sm" data-act="filesOpen" data-c="suppliers" data-id="${s.id}">📎 ${s.files.length}</button>`:''}${connBtn('suppliers',s.id)}</div>${mv}</div>`}
+async function supMove(id,to,from){const s=S.suppliers.find(x=>x.id===id);if(!s||!to||to==='__')return;const g=U.sgb||'category';
+ if(g==='category'){if(to==='__none')return;s.category=to}
+ else if(g==='status'){if(to==='__none')return;s.status=to}
+ else{s.ln=(s.ln||[]).filter(k=>!(from&&from!=='__none'&&k==='a:'+from));if(to!=='__none'&&!s.ln.includes('a:'+to))s.ln.push('a:'+to)}
+ await commit('suppliers');render()}
 function pageSuppliers(){
- const f=U.sf,L=S.suppliers.filter(s=>!f||s.category===f).filter(s=>!U.sq||(s.name+s.category+(s.notes||'')).toLowerCase().includes(U.sq.toLowerCase()));
+ const f=U.sf,tab=U.tab.suppliers||'board',g=U.sgb||'category';
+ const L0=S.suppliers.filter(s=>!f||s.category===f).filter(s=>!U.sfav||s.fav).filter(s=>!U.sq||(s.name+s.category+(s.notes||'')).toLowerCase().includes(U.sq.toLowerCase()));
+ const L=supSort(L0);
  const rel=s=>S.expenses.filter(e=>e.supplier===s.id);
- const cards=L.map(s=>`<div class="card" style="cursor:pointer" data-act="open" data-ent="supplier" data-id="${s.id}"><div class="row"><h3>${SUPEMO[s.category]||'🌼'} ${esc(s.name)}${isEx(s)}</h3>${chip(s.status,s.status==='Booked'?'ok':s.status==='Rejected'?'bad':s.status==='Preferred'?'info':'')}</div><div class="small muted">${esc(s.category)} <button class="btn sm" style="margin-left:6px" data-act="filesOpen" data-c="suppliers" data-id="${s.id}" aria-label="Files for ${esc(s.name)}">📎${(s.files||[]).length?' '+s.files.length:' Files'}</button> ${connBtn('suppliers',s.id)}</div><div style="margin-top:8px" class="small">${s.price?`Quote <b>${fmt(s.price)}</b>`:'No quote yet'}${s.contract?` · Contracted <b>${fmt(s.contract)}</b>`:''}</div>${s.rating?`<div class="small" aria-label="Rating ${s.rating} of 5">${'★'.repeat(s.rating)}${'☆'.repeat(5-s.rating)}</div>`:''}${rel(s).length?`<div class="small muted">${rel(s).length} linked expense${rel(s).length>1?'s':''}: ${fmt(sum(rel(s),basis))}</div>`:''}</div>`).join('');
+ const cards=L.map(s=>`<div class="card" style="cursor:pointer" data-act="open" data-ent="supplier" data-id="${s.id}"><div class="row"><h3>${SUPEMO[s.category]||'🌼'} ${esc(s.name)}${isEx(s)}</h3><span class="acts">${supFavBtn(s)}${chip(s.status,s.status==='Booked'?'ok':s.status==='Rejected'?'bad':s.status==='Preferred'?'info':'')}</span></div><div class="small muted">${esc(s.category)} <button class="btn sm" style="margin-left:6px" data-act="filesOpen" data-c="suppliers" data-id="${s.id}" aria-label="Files for ${esc(s.name)}">📎${(s.files||[]).length?' '+s.files.length:' Files'}</button> ${connBtn('suppliers',s.id)}</div><div style="margin-top:8px" class="small">${s.price?`Quote <b>${fmt(s.price)}</b>`:'No quote yet'}${s.contract?` · Contracted <b>${fmt(s.contract)}</b>`:''}</div>${s.rating?`<div class="small" aria-label="Rating ${s.rating} of 5">${'★'.repeat(s.rating)}${'☆'.repeat(5-s.rating)}</div>`:''}${rel(s).length?`<div class="small muted">${rel(s).length} linked expense${rel(s).length>1?'s':''}: ${fmt(sum(rel(s),basis))}</div>`:''}</div>`).join('');
  const cmp=f&&L.length>1?`<div class="card" style="margin-top:16px"><h2>Compare: ${esc(f)}</h2><div class="scroll"><table class="t"><thead><tr><th>Supplier</th><th class="num">Quote</th><th>Status</th><th>Rating</th><th>Pros</th><th>Cons</th></tr></thead><tbody>${L.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td class="num">${s.price?fmt(s.price):'—'}</td><td>${chip(s.status)}</td><td>${s.rating?'★'.repeat(s.rating):'—'}</td><td>${esc(s.pros||'')}</td><td>${esc(s.cons||'')}</td></tr>`).join('')}</tbody></table></div></div>`:'';
- return hdr('Suppliers','Everyone you’re talking to, with quotes side by side. Preferred is not booked.',`<button class="btn" data-act="supCats">＋ Category</button><button class="btn primary" data-act="open" data-ent="supplier">+ Supplier</button>`)+
- `<div class="filters"><input id="sq" type="search" placeholder="Search suppliers" value="${esc(U.sq)}" data-in="sq" aria-label="Search suppliers"><select data-chg="sf" aria-label="Category"><option value="">All categories</option>${supCats().map(c=>`<option ${f===c?'selected':''}>${c}</option>`).join('')}</select></div>`+
- (L.length?`<div class="grid g3">${cards}</div>${cmp}`:emptyBox(S.suppliers.length?'No suppliers match':'No suppliers yet','Add photographers, florists, caterers and anyone else you’re considering.',S.suppliers.length?'':`<button class="btn primary" data-act="open" data-ent="supplier">Add a supplier</button>`));
+ const table=`<div class="card"><div class="scroll"><table class="t"><thead><tr><th aria-label="Favourite"></th><th>Supplier</th><th>Category</th><th>Status</th><th class="num">Quote</th><th class="num">Contracted</th><th>Rating</th><th>Contact</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td>${supFavBtn(s)}</td><td><a href="#" data-act="open" data-ent="supplier" data-id="${s.id}" style="color:inherit;font-weight:600">${esc(s.name)}</a></td><td>${esc(s.category||'')}</td><td>${chip(s.status,s.status==='Booked'?'ok':s.status==='Rejected'?'bad':s.status==='Preferred'?'info':'')}</td><td class="num">${s.price?fmt(s.price):'—'}</td><td class="num">${s.contract?fmt(s.contract):'—'}</td><td>${s.rating?'★'.repeat(s.rating):'—'}</td><td class="small">${esc([s.contact,s.phone].filter(Boolean).join(' · '))}</td><td>${connBtn('suppliers',s.id)}</td></tr>`).join('')}</tbody></table></div></div>`;
+ let board='';
+ if(tab==='board'){const cols=supGroups(g,L),shown=cols.filter(c=>c.items.length||U.sempty||g==='status'||c.id==='__none'&&g==='area'&&0);
+  board=`<p class="small muted" style="margin:0 0 12px">Drag a card to another column, or use <b>Move to…</b> on the card${g==='area'?'. A supplier can sit in several master categories, so it can appear in more than one column':''}. Favourites stay at the top of each column.</p><div class="sboard" style="display:flex;gap:18px;overflow-x:auto;align-items:flex-start;padding:4px 2px 16px">${shown.map(c=>`<div class="scol" data-sgroup="${esc(c.id)}" style="flex:0 0 268px;background:rgba(255,255,255,.55);border:1px solid rgba(160,120,130,.25);border-radius:14px;padding:12px;min-height:120px"><h3 style="font-size:1rem;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid rgba(160,120,130,.25)">${esc(c.label)} <span class="muted small">${c.items.length}</span></h3>${c.items.map(s=>supBoardCard(s,g,c.id,cols)).join('')||'<p class="small muted" style="margin:0">Drop a supplier here</p>'}</div>`).join('')}</div>`}
+ const empty=emptyBox(S.suppliers.length?'No suppliers match':'No suppliers yet','Add photographers, florists, caterers and anyone else you’re considering.',S.suppliers.length?'':`<button class="btn primary" data-act="open" data-ent="supplier">Add a supplier</button>`);
+ return hdr('Suppliers','Everyone you’re talking to, with quotes side by side. Preferred is not booked. Star your favourites to keep them on top.',`<button class="btn" data-act="supCats">＋ Category</button><button class="btn primary" data-act="open" data-ent="supplier">+ Supplier</button>`)+
+ tabs('suppliers',[['board','🗂️ Board'],['cards','🃏 Cards'],['table','📋 Table']],tab)+
+ `<div class="filters"><input id="sq" type="search" placeholder="Search suppliers" value="${esc(U.sq)}" data-in="sq" aria-label="Search suppliers"><select data-chg="sf" aria-label="Category"><option value="">All categories</option>${supCats().map(c=>`<option ${f===c?'selected':''}>${c}</option>`).join('')}</select>${tab==='board'?`<select data-chg="sgb" aria-label="Group the board by"><option value="category" ${g==='category'?'selected':''}>Group by: Category</option><option value="status" ${g==='status'?'selected':''}>Group by: Booking status</option><option value="area" ${g==='area'?'selected':''}>Group by: Master category</option></select><label class="chk" style="margin:0"><input type="checkbox" data-chg="sempty" ${U.sempty?'checked':''}> Show empty columns</label>`:''}<button class="btn ${U.sfav?'primary':''}" data-act="supFavOnly" aria-pressed="${!!U.sfav}">⭐ Favourites only</button></div>`+
+ (L.length?(tab==='board'?board:tab==='table'?table:`<div class="grid g3">${cards}</div>`)+(tab==='cards'?cmp:''):empty);
 }
 
 /* ============ tasks ============ */
@@ -2666,6 +2691,12 @@ Object.assign(A,{
 });
 A.gRefresh=()=>gcalLoad(true);
 A.gSyncNow=()=>gSync();
+A.supFav=async el=>{const s=S.suppliers.find(x=>x.id===el.dataset.id);if(!s)return;s.fav=!s.fav;await commit('suppliers');render()};
+A.supFavOnly=()=>{U.sfav=!U.sfav;render()};
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-sid]');if(!c)return;e.dataTransfer.setData('text/plain',c.dataset.sid+'|'+(c.dataset.from||''));e.dataTransfer.effectAllowed='move'});
+document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('[data-sgroup]');if(c){e.preventDefault();c.style.outline='2px dashed #c9808f'}});
+document.addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('[data-sgroup]');if(c)c.style.outline=''});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('[data-sgroup]');if(!c)return;e.preventDefault();c.style.outline='';const [id,from]=(e.dataTransfer.getData('text/plain')||'').split('|');if(id)supMove(id,c.dataset.sgroup,from)});
 A.connOpen=el=>connModal(el.dataset.k);
 A.areaGo=el=>{closeModal();go('areas',{area:el.dataset.id||''})};
 A.connNew=el=>{const e=el.dataset.e,k=el.dataset.k;openForm(e,null,{ln:[k]})};
@@ -2758,7 +2789,9 @@ document.addEventListener('change',async e=>{
  const el=e.target,k=el.dataset.chg;if(!k)return;const v=el.value;
  switch(k){
   case 'bfcat':U.bf.cat=v;break;case 'bfstatus':U.bf.status=v;break;case 'bfmode':U.bf.mode=v;break;
-  case 'sf':case 'tf':case 'tc':case 'ta':case 'tp':case 'tt':case 'tg':case 'df':case 'gf':case 'bfilter':case 'vf':case 'diyk':case 'diya':case 'diys':U[k]=v;break;
+  case 'sf':case 'tf':case 'tc':case 'ta':case 'tp':case 'tt':case 'tg':case 'df':case 'gf':case 'bfilter':case 'vf':case 'diyk':case 'diya':case 'diys':case 'sgb':U[k]=v;break;
+  case 'sempty':U.sempty=el.checked;break;
+  case 'supMove':await supMove(el.dataset.id,v,el.dataset.from);return;
   case 'lockShow':{['lpw','lpw2'].forEach(i=>{const n=$('#'+i);if(n)n.type=el.checked?'text':'password'});return}
   case 'restoreFile':{const f=el.files[0];if(!f)return;let d,vl=null;try{const j=JSON.parse(await f.text());d=j&&j.data?j.data:j;vl=j&&j.vaults||null}catch(e){toast('That file couldn’t be read as a Hanami backup');return}
    if(!d||typeof d!=='object'||!d.settings||!Array.isArray(d.tasks||[])){toast('That doesn’t look like a Hanami backup');return}el.value='';
