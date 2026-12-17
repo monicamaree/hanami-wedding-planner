@@ -3232,3 +3232,25 @@ document.addEventListener('click',async e=>{
 });
 })();
 </script>
+
+<script id="hanami-photo-storage">
+(()=>{
+// Photos go to Supabase file storage; the database row keeps only a pointer to each one.
+const set=store.set.bind(store);
+store.set=async(k,v)=>{
+ if(k!=='hanami:items'||!Array.isArray(v)||!supabaseClient||!planId)return set(k,v);
+ let why='';const bucket=supabaseClient.storage.from('hanami-images');
+ for(const i of v){
+  if(i.storagePath||!String(i.src).startsWith('data:image/'))continue;
+  try{const blob=await(await fetch(i.src)).blob(),path=planId+'/'+uid()+'.jpg';
+   const up=await bucket.upload(path,blob,{contentType:blob.type});if(up.error)throw up.error;
+   const link=await bucket.createSignedUrl(path,60*60*24*7);if(link.error)throw link.error;
+   i.storagePath=path;i.src=link.data.signedUrl;
+  }catch(e){why='Photo storage: '+(e.message||e);break}
+ }
+ const log=console.error;console.error=(...a)=>{if(a[0]==='Hanami cloud save failed')why+=' Database: '+(a[2]&&a[2].message||a[2]);log(...a)};
+ let ok;try{ok=await set(k,v.map(i=>i.storagePath?{...i,src:''}:i))}finally{console.error=log}
+ if(why)setTimeout(()=>toast(why),600);
+ return ok};
+})();
+</script>
