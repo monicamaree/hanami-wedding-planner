@@ -3144,7 +3144,8 @@ main{background:linear-gradient(180deg,rgba(255,249,247,.10),rgba(255,249,247,.2
 
 <style id="hanami-vision">
 .vz-view{position:relative;height:70vh;min-height:420px;overflow:hidden;touch-action:none;cursor:grab;border:1px solid #eaded8;border-radius:18px;background:#fffdfb radial-gradient(#ead9d6 1px,transparent 1px) 0 0/20px 20px;color:#4a3b40;user-select:none}
-.vz-view.vz-full{position:fixed;inset:0;height:auto;z-index:55;border-radius:0}
+.vz-view.vz-full{position:fixed;inset:0;height:100dvh;z-index:55;border-radius:0}
+.vz-exit{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:6;background:#b4647a!important;color:#fff!important}
 .vz-world{position:absolute;left:0;top:0;width:2200px;height:1600px;transform-origin:0 0}
 .vz-world svg{position:absolute;inset:0;pointer-events:none}
 .vz-tools{position:absolute;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;z-index:5}
@@ -3187,7 +3188,7 @@ function lines(){const v=box('venue');
  const flow=DAY.slice(1).map(([k],n)=>{const p=box(DAY[n][0]),q=box(k),down=p.cx===q.cx,s=Math.sign(down?q.cy-p.cy:q.cx-p.cx);
   return `<path d="M${down?p.cx:p.cx+s*p.w/2} ${down?p.cy+s*p.h/2:p.cy}L${down?q.cx:q.cx-s*q.w/2} ${down?q.cy-s*q.h/2:q.cy}" marker-end="url(#vzArrow)" stroke-width="7"/>`}).join('');
  return `<svg width="2200" height="1600" fill="none" stroke="#c98f9b" stroke-width="4"><defs><marker id="vzArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c98f9b" stroke="none"/></marker></defs>${spokes}${flow}</svg>`}
-const canvas=()=>`<p class="small muted">Only the things you’re actually doing. Drag to move, pinch or scroll to zoom. 💬 means there’s a note.</p><div class="vz-view${full?' vz-full':''}"><div class="vz-world">${lines()}${[...LOOK,...DAY].map(group).join('')}</div><div class="vz-tools"><button class="btn sm" data-vz="out" aria-label="Zoom out">−</button><button class="btn sm" data-vz="in" aria-label="Zoom in">+</button><button class="btn sm" data-vz="fit">Fit all</button><button class="btn sm" data-vz="full">${full?'Exit full screen':'Full screen'}</button></div></div>`;
+const canvas=()=>`<p class="small muted">Only the things you’re actually doing. Drag to move, pinch or scroll to zoom. 💬 means there’s a note.</p><div class="vz-view${full?' vz-full':''}"><div class="vz-world">${lines()}${[...LOOK,...DAY].map(group).join('')}</div>${full?'<button class="btn sm vz-exit" data-vz="full">✕ Exit full screen</button>':''}<div class="vz-tools"><button class="btn sm" data-vz="out" aria-label="Zoom out">−</button><button class="btn sm" data-vz="in" aria-label="Zoom in">+</button><button class="btn sm" data-vz="fit">Fit all</button><button class="btn sm" data-vz="full">${full?'Exit full screen':'Full screen'}</button></div></div>`;
 
 let view=null,full=false,moved=false,drag=0;const pts=new Map();
 const $v=()=>document.querySelector('.vz-view');
@@ -3200,6 +3201,7 @@ document.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p||
  if(drag>6)moved=true;pts.set(e.pointerId,q)});
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,e=>pts.delete(e.pointerId)));
 document.addEventListener('click',e=>{if(moved&&e.target.closest('.vz-view')&&!e.target.closest('.vz-tools')){e.stopPropagation();e.preventDefault()}moved=false},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&full){full=false;view=null;render()}});
 document.addEventListener('wheel',e=>{if(!e.target.closest('.vz-view'))return;e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vz]');if(!b)return;const a=b.dataset.vz;if(a==='in')zoom(1.3);else if(a==='out')zoom(1/1.3);else{if(a==='full')full=!full;view=null;render()}});
 const studio=PAGES.studio;
@@ -3211,7 +3213,7 @@ PAGES.studio=()=>{const tab=U.tab.studio||'boards';
  try{return studio().replace(tabs('studio',TABS,tab),()=>tabs('studio',ALL,tab))}finally{S.items=real}};
 
 const draw=window.render;
-window.render=function(){draw();apply();document.querySelectorAll('#main .tile[data-id]').forEach(t=>{const i=S.items.find(x=>x.id===t.dataset.id);if(i)t.insertAdjacentHTML('beforeend',note(i))})};
+window.render=function(){document.querySelectorAll("body>.vz-view").forEach(n=>n.remove());draw();const vv=document.querySelector("#main .vz-view");if(!vv)full=false;else if(full)document.body.appendChild(vv);apply();document.querySelectorAll('#main .tile[data-id]').forEach(t=>{const i=S.items.find(x=>x.id===t.dataset.id);if(i)t.insertAdjacentHTML('beforeend',note(i))})};
 
 const open=window.openItem;
 window.openItem=function(id){open(id);const i=S.items.find(x=>x.id===id),at=document.getElementById('itasks');if(i&&at)at.insertAdjacentHTML('beforebegin',fields(i,i.board))};
