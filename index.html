@@ -3141,3 +3141,75 @@ main{background:linear-gradient(180deg,rgba(255,249,247,.10),rgba(255,249,247,.2
 .btn{border-radius:999px!important}.btn.primary{background:linear-gradient(110deg,#dcaeb0,#c8b9d7)!important;border-color:rgba(255,255,255,.8)!important;color:#fff!important}
 @media(max-width:700px){.curtain-control{align-items:flex-start;flex-direction:column}.curtain-swatch{width:100%;height:110px}.visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-preview{height:125px}}
 </style>
+
+<style id="hanami-vision">
+.vz-board{background:#fffdfb;background-image:radial-gradient(#ead9d6 1px,transparent 1px);background-size:20px 20px;border:1px solid #eaded8;border-radius:18px;padding:18px;color:#4a3b40}
+.vz-look{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:26px;grid-auto-flow:dense}
+.vz-g{position:relative;background:#fff;border:1px solid #ecdcda;border-radius:14px;padding:12px;min-width:0}
+.vz-g h3{margin:0 0 8px;font-size:1rem}
+.vz-venue{grid-column:2;grid-row:1/span 2;border:3px solid #c98f9b}
+.vz-look .vz-g:not(.vz-venue)::after{content:"";position:absolute;top:50%;width:26px;border-top:2px dashed #c98f9b;left:100%}
+.vz-look .vz-g.vz-right::after{left:auto;right:100%}
+.vz-col{display:flex;flex-wrap:wrap;padding:8px 0 4px 14px;min-height:40px}
+.vz-ph{position:relative;width:46%;min-width:90px;margin:-6px 0 0 -14px;transform:rotate(-3deg);padding:0;border:4px solid #fff;box-shadow:0 3px 10px #4a3b4033;background:#fff;cursor:pointer}
+.vz-ph:nth-child(even){transform:rotate(3deg)}.vz-ph:hover,.vz-ph:focus-visible{transform:none;z-index:2}
+.vz-ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.vz-venue .vz-ph{width:54%}.vz-venue .vz-ph:first-child{width:100%}
+.vz-flow{display:flex;gap:30px;overflow-x:auto;padding:4px 0 10px;align-items:flex-start}
+.vz-flow .vz-g{flex:0 0 230px}
+.vz-flow .vz-g:not(:last-child)::after{content:"➜";position:absolute;right:-24px;top:12px;color:#c98f9b}
+.vz-note{position:absolute;top:4px;right:4px;background:#fff;border-radius:99px;padding:2px 7px;font-size:13px;box-shadow:0 1px 5px #0004;z-index:3;pointer-events:none}
+.tile{position:relative}
+.vz-checks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0;border:1px solid #ecdcda;border-radius:10px;padding:10px}
+.vz-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.vz-pick button{position:relative;padding:0;border:3px solid transparent;border-radius:8px;background:none;cursor:pointer}
+.vz-pick button[aria-pressed="true"]{border-color:#b4647a}
+.vz-pick img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+@media(max-width:800px){.vz-look{grid-template-columns:1fr}.vz-venue{grid-column:auto;grid-row:auto;order:-1}.vz-look .vz-g::after{display:none}.vz-flow{flex-direction:column}.vz-flow .vz-g{flex:none;width:100%}.vz-flow .vz-g:not(:last-child)::after{content:"⬇";right:50%;top:auto;bottom:-27px}}
+</style>
+<script id="hanami-vision-js">
+(()=>{
+const LOOK=[['palettes','🎨 Colour palettes'],['tables','🍽️ Table scapes'],['venue','🏡 The venue'],['flowers','💐 Flowers'],['attire','👗 Outfits'],['stationery','✉️ Stationery & signage']];
+const DAY=[['ceremony','💒 Ceremony'],['cocktail','🥂 Cocktail hour'],['reception','🕯️ Reception'],['entertainment','🎶 Entertainment'],['cake','🎂 Cake'],['afterparty','🪩 Afterparty']];
+const has=(i,k)=>(i.vis||[]).includes(k);
+const note=i=>(i.note||'').trim()?`<span class="vz-note" title="${esc(i.note)}">💬</span>`:'';
+const boxes=(title,name,list,on)=>`<fieldset class="vz-checks"><legend>${title}</legend>${list.map(([v,l])=>`<label class="chk"><input type="checkbox" name="${name}" value="${esc(v)}" ${on.includes(v)?'checked':''}> ${esc(l)}</label>`).join('')}</fieldset>`;
+const ticked=n=>[...document.querySelectorAll(`#modal input[name="${n}"]:checked`)].map(x=>x.value);
+const fields=(i,skip)=>boxes('Also show on these mood boards','vzb',S.boards.filter(b=>b.id!==skip).map(b=>[b.id,b.name]),i.extra||[])+boxes('Add to our vision board (what we’re actually doing)','vzv',[...LOOK,...DAY],i.vis||[]);
+
+function group([k,label],cls=''){
+ const L=S.items.filter(i=>has(i,k));
+ const sw=k==='palettes'?(S.palettes||[]).map(p=>`<div class="sw" style="margin:0 0 8px">${p.colors.map(c=>`<button style="background:${esc(c)}" data-act="copyHex" data-hex="${esc(c)}" aria-label="${esc(c)}"></button>`).join('')}</div>`).join(''):'';
+ return `<section class="vz-g ${cls}"><h3>${label}</h3>${sw}<div class="vz-col">${L.map(i=>`<button class="vz-ph" data-act="openItem" data-id="${i.id}" aria-label="${esc(i.note||label)}"><img src="${esc(i.src)}" alt="" loading="lazy">${note(i)}</button>`).join('')}</div><button class="btn sm" data-vzadd="${k}">+ Choose photos</button></section>`;
+}
+PAGES.vision=()=>hdr('Vision board','Only the things you’re actually doing. 💬 means a photo has a note.')+
+ `<div class="vz-board"><div class="vz-look">${LOOK.map((g,n)=>group(g,g[0]==='venue'?'vz-venue':(n===1||n===4?'vz-right':''))).join('')}</div><h2 style="margin:28px 0 12px">The day, start to finish</h2><div class="vz-flow">${DAY.map(g=>group(g)).join('')}</div></div>`;
+NAV.splice(1,0,['vision','Vision board']);PEMO.vision='✨';
+
+const studio=PAGES.studio;
+PAGES.studio=()=>{const real=S.items;
+ S.items=real.concat(real.flatMap(i=>(i.extra||[]).filter(b=>b!==i.board).map(b=>({...i,board:b}))));
+ try{return studio()}finally{S.items=real}};
+
+const draw=window.render;
+window.render=function(){draw();document.querySelectorAll('#main .tile[data-id]').forEach(t=>{const i=S.items.find(x=>x.id===t.dataset.id);if(i)t.insertAdjacentHTML('beforeend',note(i))})};
+
+const open=window.openItem;
+window.openItem=function(id){open(id);const i=S.items.find(x=>x.id===id),at=document.getElementById('itasks');if(i&&at)at.insertAdjacentHTML('beforebegin',fields(i,i.board))};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="saveItem"]');if(!b)return;const i=S.items.find(x=>x.id===b.dataset.id);if(!i)return;const main=document.getElementById('in_board').value;i.extra=ticked('vzb').filter(v=>v!==main);i.vis=ticked('vzv')},true);
+
+const addM=A.addImage,save=A.saveImages;
+A.addImage=(el,e)=>{addM(el,e);const at=document.getElementById('imgurl');if(at)at.closest('label').insertAdjacentHTML('afterend',fields({},U.board))};
+A.saveImages=async(el,e)=>{const extra=ticked('vzb'),vis=ticked('vzv'),old=new Set(S.items.map(i=>i.id));await save(el,e);const add=S.items.filter(i=>!old.has(i.id));if(add.length&&(extra.length||vis.length)){add.forEach(i=>{i.extra=extra;i.vis=vis});await commit('items');render()}};
+
+// keep shared photos alive if their main board is deleted
+Object.keys(A).forEach(k=>{const f=A[k];if(!String(f).includes('Board deleted'))return;A[k]=(el,e)=>{const id=el.dataset.id;S.items.forEach(i=>{const next=(i.extra||[]).find(b=>b!==id&&S.boards.some(x=>x.id===b));if(i.board===id&&next){i.extra=[id,...i.extra.filter(b=>b!==next)];i.board=next}});return f(el,e)}});
+
+document.addEventListener('click',async e=>{
+ const add=e.target.closest('[data-vzadd]'),pick=e.target.closest('[data-vzpick]');
+ if(add){const k=add.dataset.vzadd,label=[...LOOK,...DAY].find(g=>g[0]===k)[1];
+  modal(`<div class="mh"><h2>${label}</h2><button class="btn sm" data-act="close">Done</button></div><p class="small muted">Tap to add or remove. Upload new photos in the Design studio.</p><div class="vz-pick">${S.items.map(i=>`<button data-vzpick="${i.id}" data-k="${k}" aria-pressed="${has(i,k)}" aria-label="${esc(i.note||'Photo')}"><img src="${esc(i.src)}" alt="" loading="lazy">${note(i)}</button>`).join('')}</div>`,1)}
+ if(pick){const i=S.items.find(x=>x.id===pick.dataset.vzpick),k=pick.dataset.k;i.vis=has(i,k)?i.vis.filter(v=>v!==k):[...(i.vis||[]),k];pick.setAttribute('aria-pressed',has(i,k));await commit('items');render()}
+});
+})();
+</script>
