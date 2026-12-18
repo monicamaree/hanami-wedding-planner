@@ -3164,7 +3164,7 @@ main{background:linear-gradient(180deg,rgba(255,249,247,.10),rgba(255,249,247,.2
 .vz-pick button{position:relative;padding:0;border:3px solid transparent;border-radius:8px;background:none;cursor:pointer}
 .vz-pick button[aria-pressed="true"]{border-color:#b4647a}
 .vz-pick img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-.vz-tools{pointer-events:none}.vz-tools .btn{pointer-events:auto}
+.vz-world svg{overflow:visible}.vz-tools{pointer-events:none}.vz-tools .btn{pointer-events:auto}
 .vz-viewer{position:fixed;inset:0;z-index:58;background:#fffaf7;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 40px;color:#4a3b40}
 .vz-vbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.vz-vbar h2{margin:0;flex:1;min-width:140px}
 .vz-vgrid{columns:2 320px;column-gap:14px}.vz-vgrid figure{break-inside:avoid;margin:0 0 14px}
@@ -3197,7 +3197,7 @@ function lines(){const G=shown(),v=G.find(g=>g.id==='venue'),clip=(a,b)=>{const 
  const F=G.filter(g=>g.flow),flow=F.slice(1).map((g,n)=>{const a=box(F[n]),b=box(g),[x1,y1]=clip(a,b),[x2,y2]=clip(b,a);return `<path d="M${x1} ${y1}L${x2} ${y2}" marker-end="url(#vzArrow)" stroke-width="7"/>`}).join('');
  return `<svg width="2200" height="1600" fill="none" stroke="#c98f9b" stroke-width="4"><defs><marker id="vzArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c98f9b" stroke="none"/></marker></defs>${spokes}${flow}</svg>`}
 const canvas=()=>`<p class="small muted">${edit?'Arranging: drag any group to move it. Tap Done when you’re happy.':'Tap a group to see its photos full screen. Drag to move around, pinch or scroll to zoom. 💬 means there’s a note.'}</p><div class="vz-view${full?' vz-full':''}${edit?' vz-edit':''}"><div class="vz-world">${lines()}${shown().map(group).join('')}</div>${full?'<button class="btn sm vz-exit" data-vz="full">✕ Exit full screen</button>':''}<div class="vz-tools"><button class="btn sm" data-vz="groups">⚙ Groups</button><button class="btn sm" data-vz="edit">${edit?'✓ Done arranging':'✥ Arrange'}</button><button class="btn sm" data-vz="out" aria-label="Zoom out">−</button><button class="btn sm" data-vz="in" aria-label="Zoom in">+</button><button class="btn sm" data-vz="fit">Fit all</button><button class="btn sm" data-vz="full">${full?'Exit full screen':'Full screen'}</button></div></div>`;
-function apply(){const el=$v();if(!el)return;if(!view){const s=Math.min(el.clientWidth/2200,el.clientHeight/1600);view={s,x:(el.clientWidth-2200*s)/2,y:(el.clientHeight-1600*s)/2}}el.firstElementChild.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`}
+function apply(){const el=$v();if(!el)return;if(!view){const G=shown(),x0=Math.min(...G.map(g=>g.x))-60,y0=Math.min(...G.map(g=>g.y))-60,w=Math.max(...G.map(g=>g.x+g.w))+60-x0,h=Math.max(...G.map(g=>g.y+g.h))+60-y0,s=Math.min(el.clientWidth/w,el.clientHeight/h,1);view={s,x:(el.clientWidth-w*s)/2-x0*s,y:(el.clientHeight-h*s)/2-y0*s}}el.firstElementChild.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`}
 function zoom(f,cx,cy){const el=$v(),r=el.getBoundingClientRect();cx=cx==null?el.clientWidth/2:cx-r.left;cy=cy==null?el.clientHeight/2:cy-r.top;const s=Math.min(3,Math.max(.1,view.s*f)),k=s/view.s;view={s,x:cx-(cx-view.x)*k,y:cy-(cy-view.y)*k};apply()}
 
 const studio=PAGES.studio;
@@ -3239,7 +3239,7 @@ document.addEventListener('change',async e=>{const f=e.target.closest('[data-vzf
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.vz-view')||e.target.closest('.vz-tools,.vz-exit'))return;if(!pts.size){moved=false;drag=0}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  const el=e.target.closest('.vz-g'),g=el&&edit&&!e.target.closest('button')&&groups().find(x=>x.id===el.dataset.vzid);gd=g&&pts.size===1?{g,el,x:g.x,y:g.y,sx:e.clientX,sy:e.clientY}:null});
 document.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p||!$v())return;const q={x:e.clientX,y:e.clientY};
- if(gd&&pts.size===1){const g=gd.g;g.x=Math.round(Math.min(2200-g.w,Math.max(0,gd.x+(q.x-gd.sx)/view.s)));g.y=Math.round(Math.min(1600-g.h,Math.max(0,gd.y+(q.y-gd.sy)/view.s)));gd.el.style.left=g.x+'px';gd.el.style.top=g.y+'px';document.querySelector('.vz-world svg').outerHTML=lines();if(Math.hypot(q.x-gd.sx,q.y-gd.sy)>6)moved=true}
+ if(gd&&pts.size===1){const g=gd.g;g.x=Math.round(gd.x+(q.x-gd.sx)/view.s);g.y=Math.round(gd.y+(q.y-gd.sy)/view.s);gd.el.style.left=g.x+'px';gd.el.style.top=g.y+'px';document.querySelector('.vz-world svg').outerHTML=lines();if(Math.hypot(q.x-gd.sx,q.y-gd.sy)>6)moved=true}
  else if(pts.size===1){view.x+=q.x-p.x;view.y+=q.y-p.y;drag+=Math.hypot(q.x-p.x,q.y-p.y);apply()}
  else{const t=[...pts].find(([id])=>id!==e.pointerId)[1],d=Math.hypot(p.x-t.x,p.y-t.y);moved=true;gd=null;if(d)zoom(Math.hypot(q.x-t.x,q.y-t.y)/d,(q.x+t.x)/2,(q.y+t.y)/2)}
  if(drag>6)moved=true;pts.set(e.pointerId,q)});
