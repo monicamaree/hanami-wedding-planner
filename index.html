@@ -3041,3 +3041,150 @@ main{background:linear-gradient(180deg,rgba(255,249,247,.10),rgba(255,249,247,.2
 .btn{border-radius:999px!important}.btn.primary{background:linear-gradient(110deg,#dcaeb0,#c8b9d7)!important;border-color:rgba(255,255,255,.8)!important;color:#fff!important}
 @media(max-width:700px){.curtain-control{align-items:flex-start;flex-direction:column}.curtain-swatch{width:100%;height:110px}.visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-preview{height:125px}}
 </style>
+
+<style id="hanami-vision">
+.vz-view{position:relative;height:70vh;min-height:420px;overflow:hidden;touch-action:none;cursor:grab;border:1px solid #eaded8;border-radius:18px;background:#fffdfb radial-gradient(#ead9d6 1px,transparent 1px) 0 0/20px 20px;color:#4a3b40;user-select:none}
+.vz-view.vz-full{position:fixed;inset:0;height:100dvh;z-index:55;border-radius:0}
+.vz-exit{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:6;background:#b4647a!important;color:#fff!important}
+.vz-world{position:absolute;left:0;top:0;width:2200px;height:1600px;transform-origin:0 0}
+.vz-world svg{position:absolute;inset:0;pointer-events:none}
+.vz-tools{position:absolute;left:10px;justify-content:flex-end;flex-wrap:wrap;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;z-index:5}
+.vz-g{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;background:#fff;border:2px solid #ecdcda;border-radius:40px;padding:18px 22px;text-align:center;box-shadow:0 8px 24px #4a3b401a}
+.vz-g h3{margin:0 0 6px;font-size:1.5rem}
+.vz-g>.btn{align-self:center}
+.vz-venue{border:5px solid #c98f9b}
+.vz-col{flex:1;min-height:0;display:grid;gap:0;padding:6px 10px;align-content:center}
+.vz-ph{position:relative;min-width:0;min-height:0;margin:-4px;transform:rotate(-3deg);padding:0;border:4px solid #fff;box-shadow:0 3px 10px #4a3b4033;background:#fff;cursor:pointer}
+.vz-ph:nth-child(even){transform:rotate(3deg)}.vz-ph:hover,.vz-ph:focus-visible{transform:none;z-index:2}
+.vz-ph img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.vz-note{position:absolute;top:4px;right:4px;background:#fff;border-radius:99px;padding:2px 7px;font-size:13px;box-shadow:0 1px 5px #0004;z-index:3;pointer-events:none}
+.tile{position:relative}
+.vz-checks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0;border:1px solid #ecdcda;border-radius:10px;padding:10px}
+.vz-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.vz-pick button{position:relative;padding:0;border:3px solid transparent;border-radius:8px;background:none;cursor:pointer}
+.vz-pick button[aria-pressed="true"]{border-color:#b4647a}
+.vz-pick img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.vz-world svg{overflow:visible}.vz-tools{pointer-events:none}.vz-tools .btn{pointer-events:auto}
+.vz-viewer{position:fixed;inset:0;z-index:58;background:#fffaf7;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 40px;color:#4a3b40}
+.vz-vbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.vz-vbar h2{margin:0;flex:1;min-width:140px}
+.vz-vgrid{columns:2 320px;column-gap:14px}.vz-vgrid figure{break-inside:avoid;margin:0 0 14px}
+.vz-vgrid button{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
+.vz-vgrid img{display:block;width:100%;border-radius:12px}.vz-vgrid figcaption{font-size:.9rem;padding:4px 2px}
+.vz-edit .vz-g{cursor:move;outline:3px dashed #b4647a99;outline-offset:3px}.vz-g[data-vzopen]{cursor:pointer}
+.vz-ph{position:relative;margin:-4px;min-width:0;min-height:0;background:#fff;border:4px solid #fff;box-shadow:0 3px 10px #4a3b4033;transform:rotate(-3deg)}.vz-ph:nth-child(even){transform:rotate(3deg)}
+</style>
+<script id="hanami-vision-js">
+(()=>{
+const mk=(id,label,x,y,w=400,h=380,flow=0)=>({id,label,x,y,w,h,flow,show:true});
+const DEFG=()=>[mk('venue','🏡 The venue',720,460,760,640),mk('palettes','🎨 Colour palettes',40,40),mk('tables','🍽️ Table scapes',480,40),mk('flowers','💐 Flowers',920,40),mk('attire','👗 Outfits',1360,40),mk('stationery','✉️ Stationery & signage',1800,40,360),mk('ceremony','💒 Ceremony',220,590,400,380,1),mk('cocktail','🥂 Cocktail hour',220,1180,400,380,1),mk('reception','🕯️ Reception',680,1180,400,380,1),mk('entertainment','🎶 Entertainment',1140,1180,400,380,1),mk('cake','🎂 Cake',1600,1180,400,380,1),mk('afterparty','🪩 Afterparty',1600,590,400,380,1)];
+const groups=()=>S.settings.vzGroups||(S.settings.vzGroups=DEFG());
+const shown=()=>groups().filter(g=>g.show!==false);
+const SIZES=[['Small',300,280],['Medium',400,380],['Large',560,500],['Huge',760,640]];
+const has=(i,k)=>(i.vis||[]).includes(k);
+const note=i=>(i.note||'').trim()?`<span class="vz-note">💬</span>`:'';
+const boxes=(title,name,list,on)=>`<fieldset class="vz-checks"><legend>${title}</legend>${list.map(([v,l])=>`<label class="chk"><input type="checkbox" name="${name}" value="${esc(v)}" ${on.includes(v)?'checked':''}> ${esc(l)}</label>`).join('')}</fieldset>`;
+const ticked=n=>[...document.querySelectorAll(`#modal input[name="${n}"]:checked`)].map(x=>x.value);
+const fields=(i,skip)=>boxes('Also show on these mood boards','vzb',S.boards.filter(b=>b.id!==skip).map(b=>[b.id,b.name]),i.extra||[])+boxes('Add to our vision board (what we’re actually doing)','vzv',shown().map(g=>[g.id,g.label]),i.vis||[]);
+const box=g=>({w:g.w,h:g.h,cx:g.x+g.w/2,cy:g.y+g.h/2});
+let view=null,full=false,edit=false,viewing=null,moved=false,drag=0,gd=null;const pts=new Map();
+const $v=()=>document.querySelector('.vz-view');
+
+function group(g){const L=S.items.filter(i=>has(i,g.id)),n=Math.max(1,L.length),cols=Math.ceil(Math.sqrt(n*(g.w/g.h))),rows=Math.ceil(n/cols);
+ const sw=g.id==='palettes'?(S.palettes||[]).slice(0,4).map(p=>`<div class="sw" style="justify-content:center;margin:0 0 4px">${p.colors.map(c=>`<button style="background:${esc(c)}" data-act="copyHex" data-hex="${esc(c)}" aria-label="${esc(c)}"></button>`).join('')}</div>`).join(''):'';
+ return `<section class="vz-g ${g.id==='venue'?'vz-venue':''}" data-vzid="${g.id}" ${edit?'':`data-vzopen="${g.id}" title="Open full screen"`} style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px"><h3>${esc(g.label)}</h3>${sw}<div class="vz-col" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},minmax(0,1fr))">${L.map(i=>`<div class="vz-ph"><img src="${esc(i.src)}" alt="" loading="lazy">${note(i)}</div>`).join('')}</div><button class="btn sm" data-vzadd="${g.id}">+ Choose photos</button></section>`}
+function lines(){const G=shown(),v=G.find(g=>g.id==='venue'),clip=(a,b)=>{const dx=b.cx-a.cx,dy=b.cy-a.cy,t=Math.min(dx?a.w/2/Math.abs(dx):9e9,dy?a.h/2/Math.abs(dy):9e9);return [a.cx+dx*t,a.cy+dy*t]};
+ const spokes=v?G.filter(g=>g!==v&&!g.flow).map(g=>{const a=box(v),b=box(g);return `<path d="M${a.cx} ${a.cy}L${b.cx} ${b.cy}" stroke-dasharray="12 10"/>`}).join(''):'';
+ const F=G.filter(g=>g.flow),flow=F.slice(1).map((g,n)=>{const a=box(F[n]),b=box(g),[x1,y1]=clip(a,b),[x2,y2]=clip(b,a);return `<path d="M${x1} ${y1}L${x2} ${y2}" marker-end="url(#vzArrow)" stroke-width="7"/>`}).join('');
+ return `<svg width="2200" height="1600" fill="none" stroke="#c98f9b" stroke-width="4"><defs><marker id="vzArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c98f9b" stroke="none"/></marker></defs>${spokes}${flow}</svg>`}
+const canvas=()=>`<p class="small muted">${edit?'Arranging: drag any group to move it. Tap Done when you’re happy.':'Tap a group to see its photos full screen. Drag to move around, pinch or scroll to zoom. 💬 means there’s a note.'}</p><div class="vz-view${full?' vz-full':''}${edit?' vz-edit':''}"><div class="vz-world">${lines()}${shown().map(group).join('')}</div>${full?'<button class="btn sm vz-exit" data-vz="full">✕ Exit full screen</button>':''}<div class="vz-tools"><button class="btn sm" data-vz="groups">⚙ Groups</button><button class="btn sm" data-vz="edit">${edit?'✓ Done arranging':'✥ Arrange'}</button><button class="btn sm" data-vz="out" aria-label="Zoom out">−</button><button class="btn sm" data-vz="in" aria-label="Zoom in">+</button><button class="btn sm" data-vz="fit">Fit all</button><button class="btn sm" data-vz="full">${full?'Exit full screen':'Full screen'}</button></div></div>`;
+function apply(){const el=$v();if(!el)return;if(!view){const G=shown(),x0=Math.min(...G.map(g=>g.x))-60,y0=Math.min(...G.map(g=>g.y))-60,w=Math.max(...G.map(g=>g.x+g.w))+60-x0,h=Math.max(...G.map(g=>g.y+g.h))+60-y0,s=Math.min(el.clientWidth/w,el.clientHeight/h,1);view={s,x:(el.clientWidth-w*s)/2-x0*s,y:(el.clientHeight-h*s)/2-y0*s}}el.firstElementChild.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`}
+function zoom(f,cx,cy){const el=$v(),r=el.getBoundingClientRect();cx=cx==null?el.clientWidth/2:cx-r.left;cy=cy==null?el.clientHeight/2:cy-r.top;const s=Math.min(3,Math.max(.1,view.s*f)),k=s/view.s;view={s,x:cx-(cx-view.x)*k,y:cy-(cy-view.y)*k};apply()}
+
+const studio=PAGES.studio;
+const TABS=[['boards','🖼️ Moodboards'],['palettes','🎨 Colour palettes'],['links','🔗 Links']],ALL=[...TABS,['vision','✨ Vision board']];
+PAGES.studio=()=>{const tab=U.tab.studio||'boards';
+ if(tab==='vision')return hdr('Design studio','Moodboards, colour palettes and reference links.')+tabs('studio',ALL,tab)+canvas();
+ full=false;edit=false;view=null;const real=S.items;
+ S.items=real.concat(real.flatMap(i=>(i.extra||[]).filter(b=>b!==i.board).map(b=>({...i,board:b}))));
+ try{return studio().replace(tabs('studio',TABS,tab),()=>tabs('studio',ALL,tab))}finally{S.items=real}};
+
+function viewer(k){const g=groups().find(x=>x.id===k);document.querySelectorAll('.vz-viewer').forEach(n=>n.remove());if(!g){viewing=null;return}viewing=k;
+ const L=S.items.filter(i=>has(i,k)),d=document.createElement('div');d.className='vz-viewer';
+ d.innerHTML=`<div class="vz-vbar"><button class="btn sm" data-vzact="close">← Back to vision board</button><h2>${esc(g.label)}</h2><button class="btn sm" data-vzadd="${k}">+ Choose photos</button></div><div class="vz-vgrid">${L.map(i=>`<figure><button data-act="openItem" data-id="${i.id}" aria-label="Open photo"><img src="${esc(i.src)}" alt="">${note(i)}</button></figure>`).join('')||'<p>Nothing here yet. Choose some photos to add.</p>'}</div>`;
+ document.body.appendChild(d)}
+const closeViewer=()=>{viewing=null;document.querySelectorAll('.vz-viewer').forEach(n=>n.remove())};
+
+const draw=window.render;
+window.render=function(){document.querySelectorAll("body>.vz-view").forEach(n=>n.remove());draw();const vv=document.querySelector("#main .vz-view");if(!vv){full=false;edit=false}else if(full)document.body.appendChild(vv);apply();
+ document.querySelectorAll('#main .tile[data-id]').forEach(t=>{const i=S.items.find(x=>x.id===t.dataset.id);if(i)t.insertAdjacentHTML('beforeend',note(i))});
+ if(viewing)viewer(viewing)};
+
+const open=window.openItem;
+window.openItem=function(id){open(id);const i=S.items.find(x=>x.id===id),at=document.getElementById('itasks');if(i&&at)at.insertAdjacentHTML('beforebegin',fields(i,i.board))};
+const mine=(i,t)=>{const ids=shown().map(g=>g.id);return [...(i.vis||[]).filter(v=>!ids.includes(v)),...t]};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="saveItem"]');if(!b)return;const i=S.items.find(x=>x.id===b.dataset.id);if(!i)return;const main=document.getElementById('in_board').value;i.extra=ticked('vzb').filter(v=>v!==main);i.vis=mine(i,ticked('vzv'))},true);
+const addM=A.addImage,save=A.saveImages;
+A.addImage=(el,e)=>{addM(el,e);const at=document.getElementById('imgurl');if(at)at.closest('label').insertAdjacentHTML('afterend',fields({},U.board))};
+A.saveImages=async(el,e)=>{const extra=ticked('vzb'),vis=ticked('vzv'),old=new Set(S.items.map(i=>i.id));await save(el,e);const add=S.items.filter(i=>!old.has(i.id));if(add.length&&(extra.length||vis.length)){add.forEach(i=>{i.extra=extra;i.vis=vis});await commit('items');render()}};
+Object.keys(A).forEach(k=>{const f=A[k];if(!String(f).includes('Board deleted'))return;A[k]=(el,e)=>{const id=el.dataset.id;S.items.forEach(i=>{const next=(i.extra||[]).find(b=>b!==id&&S.boards.some(x=>x.id===b));if(i.board===id&&next){i.extra=[id,...i.extra.filter(b=>b!==next)];i.board=next}});return f(el,e)}});
+
+function groupsModal(){const G=groups(),F=G.filter(g=>g.flow);
+ modal(`<div class="mh"><h2>Vision board groups</h2><button class="btn sm primary" data-act="close">Done</button></div><p class="small muted">Choose what appears, rename (you can add an emoji), resize, and set the order of the day. Photos in hidden groups are kept.</p>${G.map(g=>`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap;align-items:center"><label class="chk"><input type="checkbox" data-vzf="show" data-id="${g.id}" ${g.show!==false?'checked':''} ${g.id==='venue'?'disabled':''}> Show</label><input type="text" data-vzf="label" data-id="${g.id}" value="${esc(g.label)}" style="flex:1;min-width:150px" aria-label="Group name"><select data-vzf="size" data-id="${g.id}" aria-label="Size">${SIZES.map(([n,w])=>`<option value="${w}" ${w===g.w?'selected':''}>${n}</option>`).join('')}${SIZES.some(s=>s[1]===g.w)?'':`<option selected>Custom</option>`}</select>${g.id==='venue'?'':`<label class="chk"><input type="checkbox" data-vzf="flow" data-id="${g.id}" ${g.flow?'checked':''}> In the day flow</label>`}${g.flow?`<button class="btn sm" data-vzact="up" data-id="${g.id}" ${F[0]===g?'disabled':''} aria-label="Earlier in the day">↑</button><button class="btn sm" data-vzact="down" data-id="${g.id}" ${F[F.length-1]===g?'disabled':''} aria-label="Later in the day">↓</button>`:''}${g.id==='venue'?'':`<button class="btn sm" data-vzact="del" data-id="${g.id}" aria-label="Delete group">🗑</button>`}</div>`).join('')}<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center"><input type="text" id="vznew" placeholder="New group, e.g. 💡 Lighting" style="flex:1;min-width:170px"><label class="chk"><input type="checkbox" id="vznewflow"> Part of the day</label><button class="btn sm primary" data-vzact="add">Add group</button></div>`,1)}
+function freeSpot(w,h){const G=groups();for(let y=40;y<=1600-h;y+=60)for(let x=40;x<=2200-w;x+=60)if(!G.some(g=>g.show!==false&&x<g.x+g.w+20&&g.x<x+w+20&&y<g.y+g.h+20&&g.y<y+h+20))return [x,y];return [40,40]}
+const save2=async(re)=>{await commit('settings');render();if(re)groupsModal()};
+document.addEventListener('change',async e=>{const f=e.target.closest('[data-vzf]');if(!f)return;const g=groups().find(x=>x.id===f.dataset.id);if(!g)return;const k=f.dataset.vzf;
+ if(k==='show')g.show=f.checked;else if(k==='label')g.label=f.value.trim()||g.label;else if(k==='flow')g.flow=f.checked?1:0;else if(k==='size'){const s=SIZES.find(x=>x[1]===+f.value);if(s){g.w=s[1];g.h=s[2]}}
+ await save2(k!=='label')});
+
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.vz-view')||e.target.closest('.vz-tools,.vz-exit'))return;if(!pts.size){moved=false;drag=0}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const el=e.target.closest('.vz-g'),g=el&&edit&&!e.target.closest('button')&&groups().find(x=>x.id===el.dataset.vzid);gd=g&&pts.size===1?{g,el,x:g.x,y:g.y,sx:e.clientX,sy:e.clientY}:null});
+document.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p||!$v())return;const q={x:e.clientX,y:e.clientY};
+ if(gd&&pts.size===1){const g=gd.g;g.x=Math.round(gd.x+(q.x-gd.sx)/view.s);g.y=Math.round(gd.y+(q.y-gd.sy)/view.s);gd.el.style.left=g.x+'px';gd.el.style.top=g.y+'px';document.querySelector('.vz-world svg').outerHTML=lines();if(Math.hypot(q.x-gd.sx,q.y-gd.sy)>6)moved=true}
+ else if(pts.size===1){view.x+=q.x-p.x;view.y+=q.y-p.y;drag+=Math.hypot(q.x-p.x,q.y-p.y);apply()}
+ else{const t=[...pts].find(([id])=>id!==e.pointerId)[1],d=Math.hypot(p.x-t.x,p.y-t.y);moved=true;gd=null;if(d)zoom(Math.hypot(q.x-t.x,q.y-t.y)/d,(q.x+t.x)/2,(q.y+t.y)/2)}
+ if(drag>6)moved=true;pts.set(e.pointerId,q)});
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,async e=>{pts.delete(e.pointerId);if(gd){const had=moved;gd=null;if(had){await commit('settings');render()}}}));
+document.addEventListener('click',e=>{if(moved&&e.target.closest('.vz-view')&&!e.target.closest('.vz-tools,.vz-exit')){e.stopPropagation();e.preventDefault()}moved=false},true);
+document.addEventListener('wheel',e=>{if(!e.target.closest('.vz-view'))return;e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(viewing)closeViewer();else if(full){full=false;view=null;render()}});
+
+document.addEventListener('click',async e=>{
+ const v=e.target.closest('[data-vz]');
+ if(v){const a=v.dataset.vz;if(a==='in')zoom(1.3);else if(a==='out')zoom(1/1.3);else if(a==='groups')groupsModal();else if(a==='edit'){edit=!edit;render()}else{if(a==='full')full=!full;view=null;render()}return}
+ const act=e.target.closest('[data-vzact]');
+ if(act){const a=act.dataset.vzact,G=groups(),g=G.find(x=>x.id===act.dataset.id);
+  if(a==='close'){closeViewer();return}
+  if(a==='add'){const n=($('#vznew').value||'').trim();if(!n)return;const flow=$('#vznewflow').checked?1:0,[x,y]=freeSpot(400,380);G.push({id:'g'+uid(),label:n,x,y,w:400,h:380,flow,show:true});await save2(1);return}
+  if(a==='del'&&g){ask('Remove the “'+esc(g.label)+'” group? Your photos stay in your moodboards.',async()=>{S.settings.vzGroups=G.filter(x=>x!==g);S.items.forEach(i=>{if(has(i,g.id))i.vis=i.vis.filter(v=>v!==g.id)});await commit('settings','items');render();groupsModal()});return}
+  if((a==='up'||a==='down')&&g){const F=G.filter(x=>x.flow),n=F.indexOf(g)+(a==='up'?-1:1),o=F[n];if(o){const i=G.indexOf(g),j=G.indexOf(o);G[i]=o;G[j]=g;await save2(1)}return}}
+ const og=e.target.closest('.vz-g[data-vzopen]');
+ if(og&&!e.target.closest('button,a')){viewer(og.dataset.vzopen);return}
+ const add=e.target.closest('[data-vzadd]'),pick=e.target.closest('[data-vzpick]');
+ if(add){const k=add.dataset.vzadd,g=groups().find(x=>x.id===k);
+  modal(`<div class="mh"><h2>${esc(g.label)}</h2><button class="btn sm" data-act="close">Done</button></div><p class="small muted">Tap to add or remove. Upload new photos in the Design studio.</p><div class="vz-pick">${S.items.map(i=>`<button data-vzpick="${i.id}" data-k="${k}" aria-pressed="${has(i,k)}" aria-label="${esc(i.note||'Photo')}"><img src="${esc(i.src)}" alt="" loading="lazy">${note(i)}</button>`).join('')}</div>`,1)}
+ if(pick){const i=S.items.find(x=>x.id===pick.dataset.vzpick),k=pick.dataset.k;i.vis=has(i,k)?i.vis.filter(v=>v!==k):[...(i.vis||[]),k];pick.setAttribute('aria-pressed',has(i,k));await commit('items');render()}
+});
+})();
+</script>
+
+<script id="hanami-photo-storage">
+(()=>{
+// Photos go to Supabase file storage; the database row keeps only a pointer to each one.
+const set=store.set.bind(store);
+store.set=async(k,v)=>{
+ if(k!=='hanami:items'||!Array.isArray(v)||!supabaseClient||!planId)return set(k,v);
+ let why='';const bucket=supabaseClient.storage.from('hanami-images');
+ for(const i of v){
+  if(i.storagePath||!String(i.src).startsWith('data:image/'))continue;
+  try{const blob=await(await fetch(i.src)).blob(),path=planId+'/'+uid()+'.jpg';
+   const up=await bucket.upload(path,blob,{contentType:blob.type});if(up.error)throw up.error;
+   const link=await bucket.createSignedUrl(path,60*60*24*7);if(link.error)throw link.error;
+   i.storagePath=path;i.src=link.data.signedUrl;
+  }catch(e){why='Photo storage: '+(e.message||e);break}
+ }
+ const log=console.error;console.error=(...a)=>{if(a[0]==='Hanami cloud save failed')why+=' Database: '+(a[2]&&a[2].message||a[2]);log(...a)};
+ let ok;try{ok=await set(k,v.map(i=>i.storagePath?{...i,src:''}:i))}finally{console.error=log}
+ if(why)setTimeout(()=>toast(why),600);
+ return ok};
+})();
+</script>
