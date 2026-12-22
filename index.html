@@ -459,6 +459,27 @@ input,select,textarea{border-radius:10px!important;border-color:rgba(191,157,156
 .cal.mini .cd{min-height:42px;padding:4px}.cal.mini .cd .n{font-size:.78rem}
 @media(max-width:700px){.cd{min-height:48px;padding:4px}.cd .ct{display:none}.cd .n{font-size:.78rem}}
 </style>
+<style id="hanami-monet-garden-theme-v4">
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Parisienne&display=swap');
+:root{--pink:#e7c2c8!important;--pinkd:#b98591!important;--blush:#f1e9e5!important;--ivory:#f8f6ee!important;--paper:#fffdf8!important;--sage:#a9b9a1!important;--green:#637b65!important;--mist:#b7c9d2!important;--lily:#9db7bd!important;--lav:#c9bfd4!important;--ink:#465448!important;--grey:#7c8579!important;--line:#e5e5d9!important;--shadow:0 12px 30px rgba(75,91,72,.08)!important}
+html,body{background:#f8f6ee!important;color:#465448!important;font-family:'DM Sans',sans-serif!important}
+body{background-image:radial-gradient(ellipse at 8% 8%,rgba(190,205,181,.24),transparent 32%),radial-gradient(ellipse at 94% 18%,rgba(226,198,205,.2),transparent 29%),radial-gradient(ellipse at 75% 90%,rgba(183,199,211,.18),transparent 30%)!important;background-attachment:fixed!important}
+h1,h2,h3,h4,.brand,.authbrand{font-family:'Cormorant Garamond',Georgia,serif!important;color:#536b57!important}
+h1{font-size:clamp(2rem,4vw,3rem)!important}
+#authscreen{background:transparent!important;min-height:100vh!important;padding:24px!important}
+.authcard{background:rgba(255,253,248,.94)!important;border:1px solid #e5e5d9!important;border-radius:26px!important;box-shadow:0 18px 55px rgba(75,91,72,.12)!important}
+.app,.side,.top,main,.modal,.lockcard,.card,.panel,.box,.tile,.stat{border-color:#e5e5d9!important}
+.side{background:rgba(250,249,242,.94)!important;box-shadow:5px 0 24px rgba(75,91,72,.05)!important}
+.top{background:rgba(248,246,238,.94)!important;backdrop-filter:blur(14px)!important}
+.nav{border-radius:14px!important;color:#657765!important}.nav:hover,.nav[aria-current=page]{background:#edf0e7!important;color:#4f6b53!important}.nav[aria-current=page]{box-shadow:inset 3px 0 #91a88b!important}
+.card,.panel,.box,.tile,.stat,.modal,.lockcard{background:rgba(255,253,248,.95)!important;border-radius:18px!important;box-shadow:0 10px 28px rgba(75,91,72,.07)!important}
+.btn,button{border-radius:999px!important;font-family:'DM Sans',sans-serif!important}.btn.primary,.btn.primary:hover{background:#718b73!important;border-color:#718b73!important;color:#fff!important}
+input,select,textarea{border-color:#e1e5d9!important;border-radius:11px!important;background:#fffefa!important}
+.cal .cd.td{background:#dfe9dc!important}.cal .cd.sel{box-shadow:0 0 0 2px #91a88b inset!important}
+table th{background:#f0f3eb!important;color:#61745e!important}
+#tabbar{background:rgba(250,248,241,.96)!important;border-color:#e6e5da!important;backdrop-filter:blur(16px)!important}
+@media(max-width:760px){main{padding:16px 13px 90px!important}.card{border-radius:17px!important}.authcard{margin:5vh auto!important}}
+</style>
 </head>
 <body>
 <div id="authscreen">
@@ -1795,64 +1816,7 @@ function dgSheetHTML(n){const L=dgSorted(n),by={};L.forEach(t=>{(by[t.area||'Oth
  const title=S.settings.title||'Our wedding',col=pColor(n),done=L.filter(t=>t.status==='Completed').length;
  const secs=Object.keys(by).map(a=>`<h2>${esc((AEMO[a]||'')+' '+a)}</h2><table><thead><tr><th></th><th>Task</th><th>Due</th><th>Qty</th><th>Notes from us</th><th>Your notes</th></tr></thead><tbody>${by[a].map(t=>`<tr data-k="${t.id}" data-t="${esc(t.title)}"><td><input type="checkbox" class="ck" ${t.status==='Completed'?'checked':''}></td><td><b>${esc(t.title)}</b>${t.grp?`<br><small>${esc(t.grp)}</small>`:''}${owners(t).length>1?`<br><small>With ${esc(owners(t).filter(x=>x!==n).join(', '))}</small>`:''}</td><td>${esc(t.due?fdate(t.due):'')}</td><td>${esc(t.qty||'')}</td><td>${esc(t.notes||'')}</td><td><textarea class="nt" rows="1" placeholder="Add a note"></textarea></td></tr>`).join('')}</tbody></table>`).join('');
  const js="(function(){var KEY='hanami-sheet-'+document.body.dataset.key,st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}var rs=document.querySelectorAll('tr[data-k]');function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}function upd(){var d=0;rs.forEach(function(r){if(r.querySelector('.ck').checked)d++;r.classList.toggle('d',r.querySelector('.ck').checked)});document.getElementById('cnt').textContent=d+' of '+rs.length+' done'}rs.forEach(function(r){var k=r.dataset.k,s=st[k]||{},c=r.querySelector('.ck'),t=r.querySelector('.nt');if(s.d!==undefined)c.checked=s.d;if(s.n)t.value=s.n;c.onchange=function(){st[k]=st[k]||{};st[k].d=c.checked;save();upd()};t.oninput=function(){st[k]=st[k]||{};st[k].n=t.value;save()}});upd();document.getElementById('cp').onclick=function(){var o='Update from '+document.body.dataset.name+'\\n';rs.forEach(function(r){var c=r.querySelector('.ck').checked,n=r.querySelector('.nt').value.trim();if(c||n)o+=(c?'[done] ':'[note] ')+r.dataset.t+(n?' - '+n:'')+'\\n'});var ta=document.createElement('textarea');ta.value=o;document.body.appendChild(ta);ta.select();try{(navigator.clipboard?navigator.clipboard.writeText(o):Promise.reject()).then(function(){alert('Copied. Paste it into a message back to us.')},function(){document.execCommand('copy');alert('Copied. Paste it into a message back to us.')})}catch(e){document.execCommand('copy');alert('Copied.')}document.body.removeChild(ta)};document.getElementById('pr').onclick=function(){window.print()}})();";
- return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(n)} · ${esc(title)}</title><style>body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#fbf4f2;color:#3b2f33}main{max-width:900px;margin:0 auto;padding:24px 16px 80px}header{border-top:6px solid ${col};background:#fff;border-radius:14px;padding:18px 20px;margin-bottom:18px}h1{margin:0 0 4px;font-size:1.6rem}h2{margin:26px 0 8px;font-size:1.1rem}p{margin:4px 0}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}th{text-align:left;font-size:.78rem;padding:8px;background:#f3e4e2}td{padding:9px 8px;border-top:1px solid #eadad8;vertical-align:top;font-size:.92rem}small{color:#7a6a6e}textarea{width:100%;min-width:120px;font:inherit;font-size:.88rem;border:1px solid #d9c9c6;border-radius:6px;padding:5px}tr.d b{text-decoration:line-through;color:#8a7a7e}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button{font:inherit;padding:9px 14px;border-radius:99px;border:1px solid #c9808f;background:#c9808f;color:#fff;cursor:pointer}button.s{background:#fff;color:#c9808f}input.ck{width:20px;height:20px}@media(max-width:640px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{border-top:1px solid #eadad8;padding:8px}td{border:0;padding:3px 0}}@media print{.bar{display:none}body{background:#fff}}</style>\n<style id="hanami-monet-garden-theme-v3">
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Parisienne&display=swap');
-:root{--ink:#405044!important;--muted:#788477!important;--line:#e5e7d9!important;--paper:#fbf9f2!important;--panel:#fffdf8!important;--sage:#8fa58a!important;--sage-deep:#637b65!important;--blue:#a9c0ce!important;--lav:#c9b9d4!important;--rose:#e8c5c8!important;--gold:#c7ad78!important;--shadow:0 12px 32px rgba(73,91,69,.09)!important}
-html,body{background:#f8f6ee!important;color:#485649!important;font-family:'DM Sans',sans-serif!important}
-body{background-image:radial-gradient(ellipse at 8% 8%,rgba(190,205,181,.22),transparent 32%),radial-gradient(ellipse at 94% 18%,rgba(226,198,205,.2),transparent 29%),radial-gradient(ellipse at 75% 90%,rgba(183,199,211,.18),transparent 30%)!important}
-#app{background:transparent!important}
-#side,.sidebar,aside{background:rgba(248,247,239,.94)!important;border-color:#e4e5d9!important;box-shadow:5px 0 24px rgba(75,91,72,.05)!important;backdrop-filter:blur(14px)}
-#main{color:#485649!important}
-#nav .nav,.nav{border-radius:14px!important;color:#647565!important;font-family:'DM Sans',sans-serif!important;transition:background .2s,transform .2s}
-#nav .nav:hover,.nav:hover{background:#edf0e6!important;color:#4f6b53!important}
-#nav .nav[aria-current="page"],.nav[aria-current="page"]{background:linear-gradient(110deg,#e8eee3,#f4e8e8)!important;color:#49644d!important;box-shadow:inset 3px 0 #91a88b!important}
-button,.btn{font-family:'DM Sans',sans-serif!important}
-.btn,.pill,.tag{border-radius:999px!important}
-.btn.primary,.primary{background:linear-gradient(135deg,#829b82,#a4b69a)!important;border-color:#829b82!important;color:white!important;box-shadow:0 5px 14px rgba(103,132,103,.16)!important}
-.card,.panel,.box,.tile,.stat,.modal,.lockcard{background:rgba(255,253,248,.94)!important;border:1px solid #e7e7dc!important;border-radius:20px!important;box-shadow:var(--shadow)!important}
-.card h2,.card h3,.panel h2,.panel h3,.ph h1,h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif!important;color:#526650!important;letter-spacing:.01em}
-.ph{align-items:flex-end!important;margin-bottom:20px!important}
-.ph h1{font-size:clamp(2rem,4vw,3.1rem)!important;font-weight:500!important;line-height:1.05!important}
-.ph p{color:#849080!important;font-size:.92rem!important}
-input,select,textarea{background:#fffefa!important;border:1px solid #e2e5d9!important;border-radius:12px!important;color:#485649!important;box-shadow:inset 0 1px 2px rgba(60,75,60,.025)!important}
-input:focus,select:focus,textarea:focus{outline:2px solid rgba(154,180,151,.45)!important;border-color:#9bb39a!important}
-hr{border-color:#e7e7dc!important}
-.small,.muted{color:#849080!important}
-#tabbar{background:rgba(250,248,241,.96)!important;border-top:1px solid #e6e5da!important;box-shadow:0 -8px 24px rgba(75,91,72,.07)!important;backdrop-filter:blur(16px)!important}
-#tabbar button{color:#778575!important;font-family:'DM Sans',sans-serif!important}
-#tabbar button[aria-current="page"]{color:#58745a!important}
-#tabbar button span{filter:saturate(.72)}
-#main .card{overflow:hidden;position:relative}
-#main .card:has(.cal),#main .card:has(.evr){background:linear-gradient(145deg,#fffdf8,#f5f7ef)!important}
-#main .homecal{gap:14px!important}
-#main .homecal>.card{padding:clamp(14px,2vw,22px)!important}
-#main .cal .cd{border-radius:12px!important}
-#main .cal .cd.td{background:#dfe9dc!important;color:#4d694f!important}
-#main .evr{border-bottom:1px solid #ecece3!important;padding:9px 2px!important}
-#main .tile img,.tile img,.vz-ph img{border-radius:16px!important}
-#main .grid{gap:14px!important}
-#main .tbl,.table-wrap{border-radius:16px!important;border-color:#e6e7dc!important}
-#main table th{background:#f0f3eb!important;color:#61745e!important}
-#main table td{border-color:#ecece3!important}
-#lock{background:linear-gradient(145deg,#f8f6ee,#edf1e8)!important}
-#lock .lockcard{border-radius:26px!important}
-/* Gentle garden framing, without obscuring controls or content */
-#main:before{content:'✿  ·  ✧  ·  ❀';display:block;text-align:right;color:#c8b8c8;letter-spacing:.55em;font-size:13px;opacity:.75;margin:0 8px 8px}
-@media(max-width:760px){
- body{background-attachment:fixed!important}
- #main{padding:14px 13px 92px!important}
- .ph{display:block!important;margin:8px 2px 16px!important}
- .ph h1{font-size:2.35rem!important}
- .ph .acts{margin-top:12px!important;display:flex;flex-wrap:wrap;gap:7px}
- #main .grid.g2,#main .homecal{grid-template-columns:minmax(0,1fr)!important}
- #main .card{border-radius:18px!important}
- #side{box-shadow:12px 0 35px rgba(50,65,50,.12)!important}
- #tabbar{padding-bottom:env(safe-area-inset-bottom)!important}
- #main:before{margin-bottom:5px;font-size:11px}
-}
-@media(min-width:761px){#main{max-width:1500px!important}}
-</style>
-</head><body data-key="${esc(dgSlug(n)+'-'+(S.settings.date||'x'))}" data-name="${esc(n)}"><main><header><h1>Hi ${esc(n)} 🌸</h1><p>Here are your jobs for <b>${esc(title)}</b>${S.settings.date?' on '+esc(fdate(S.settings.date)):''}. Tick things off and add notes. They save on this device.</p><p><b id="cnt"></b> · sheet made ${esc(fdate(today()))}</p><div class="bar"><button id="cp">Copy my updates to send back</button><button class="s" id="pr">Print / save as PDF</button></div></header>${secs||'<p>No tasks yet.</p>'}</main><script>${js}<\/script></body></html>`}
+ return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(n)} · ${esc(title)}</title><style>body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#fbf4f2;color:#3b2f33}main{max-width:900px;margin:0 auto;padding:24px 16px 80px}header{border-top:6px solid ${col};background:#fff;border-radius:14px;padding:18px 20px;margin-bottom:18px}h1{margin:0 0 4px;font-size:1.6rem}h2{margin:26px 0 8px;font-size:1.1rem}p{margin:4px 0}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}th{text-align:left;font-size:.78rem;padding:8px;background:#f3e4e2}td{padding:9px 8px;border-top:1px solid #eadad8;vertical-align:top;font-size:.92rem}small{color:#7a6a6e}textarea{width:100%;min-width:120px;font:inherit;font-size:.88rem;border:1px solid #d9c9c6;border-radius:6px;padding:5px}tr.d b{text-decoration:line-through;color:#8a7a7e}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button{font:inherit;padding:9px 14px;border-radius:99px;border:1px solid #c9808f;background:#c9808f;color:#fff;cursor:pointer}button.s{background:#fff;color:#c9808f}input.ck{width:20px;height:20px}@media(max-width:640px){table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{border-top:1px solid #eadad8;padding:8px}td{border:0;padding:3px 0}}@media print{.bar{display:none}body{background:#fff}}</style></head><body data-key="${esc(dgSlug(n)+'-'+(S.settings.date||'x'))}" data-name="${esc(n)}"><main><header><h1>Hi ${esc(n)} 🌸</h1><p>Here are your jobs for <b>${esc(title)}</b>${S.settings.date?' on '+esc(fdate(S.settings.date)):''}. Tick things off and add notes. They save on this device.</p><p><b id="cnt"></b> · sheet made ${esc(fdate(today()))}</p><div class="bar"><button id="cp">Copy my updates to send back</button><button class="s" id="pr">Print / save as PDF</button></div></header>${secs||'<p>No tasks yet.</p>'}</main><script>${js}<\/script></body></html>`}
 function dgDownload(name,mime,data){const b=new Blob([data],{type:mime}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function shareModal(){
  const names=peopleNames().filter(n=>dgMine(n).length);if(!names.length){toast('Assign some tasks to a person first');return}
